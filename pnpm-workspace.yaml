@@ -16,3 +16,6 @@ minimumReleaseAgeExclude:
   - '@typescript/native-preview-win32-arm64@7.0.0-dev.20260619.1'
   - '@typescript/native-preview-win32-x64@7.0.0-dev.20260619.1'
   - '@typescript/native-preview@7.0.0-dev.20260619.1'
+overrides:
+  # ops#212: vite Dev-Server RCE CVE-2026-140097 (KEV), transitiv via vitest
+  vite: 7.3.8
