@@ -20,7 +20,7 @@
     "@anthropic-ai/sdk": "^0.104.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1071.0",
     "@draht/core": "workspace:*",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
