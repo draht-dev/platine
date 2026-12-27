@@ -20,8 +20,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
@@ -37,6 +35,11 @@ jobs:
       - name: Typecheck
         run: pnpm -r exec tsgo --noEmit
 
+      # Before the tests: two CLI tests load a real workflow.ts, which imports
+      # @draht/core from its dist/.
+      - name: Build
+        run: pnpm build
+
       - name: Test
         run: pnpm test
 
@@ -45,9 +48,6 @@ jobs:
       # need their own invocation or they silently bit-rot.
       - name: Conformance unit tests
         run: pnpm -F @draht/conformance test
-
-      - name: Build
-        run: pnpm build
 
       # Offline conformance smoke test — zero AWS, zero network. Exercises the
       # same deploy → CHECKS (t3/t6-hold/t5-redeploy/t6-resume) → teardown
