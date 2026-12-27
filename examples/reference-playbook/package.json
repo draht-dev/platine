@@ -15,7 +15,7 @@
     "@draht/core": "workspace:*",
     "@draht/runtime-aws": "workspace:*",
     "@draht/sst": "workspace:*",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@draht/platine": "workspace:*",

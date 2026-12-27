@@ -13,6 +13,6 @@
     "@draht/core": "workspace:*",
     "typescript": "~5.9.0",
     "vitest": "^5.1.2",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   }
 }
