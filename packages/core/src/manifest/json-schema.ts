@@ -20,8 +20,8 @@
  *
  * ## Note on the zod codepath
  *
- * We import from "zod/v4" (not "zod") because `toJSONSchema` lives on the v4
- * codepath. The root "zod" entry still exports the v3 API which lacks this method.
+ * We import from "zod/v4". Since zod 4 the root "zod" entry exports the same API;
+ * the subpath additionally exists in zod 3.25, where the root is still the v3 API.
  */
 
 import { toJSONSchema } from "zod/v4";
