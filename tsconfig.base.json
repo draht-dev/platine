@@ -6,6 +6,9 @@
     "moduleResolution": "NodeNext",
     "target": "ES2022",
     "lib": ["ES2022"],
+    // TypeScript 7 loads no @types/* on its own. Up to Vitest 3 the Node types came in
+    // through its type declarations.
+    "types": ["node"],
     // tsc/tsgo is used ONLY for typechecking in this repo — tsup owns all emit and
     // generates declarations via its own program. Requesting declaration output here
     // would force rootDir-containment checks (TS6059) under --noEmit once we pull
