@@ -4,7 +4,7 @@
  *
  * Strategy: try DynamoDB Local (Java-backed, real round-trips). If DynamoDB Local
  * cannot start after a genuine attempt, fall back to aws-sdk-client-mock with a
- * clear diagnostic. DynamoDB Local JAR is pre-downloaded at /tmp/dynamodb-local/.
+ * clear diagnostic. The DynamoDB Local JAR is downloaded once to /tmp/dynamodb-local/.
  *
  * Covers:
  * (a) Round-trip EVERY row type: RunMeta, STEP#, SIDEEFFECT#, APPROVAL#, MANIFEST#
@@ -16,10 +16,12 @@
  *     (checkpoint/resume, approval hold/resume, redeliver no-double-fire)
  */
 
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdirSync } from "node:fs";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { DynamoDBClient, CreateTableCommand, DeleteTableCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import type { ChildProcess } from "node:child_process";
 import type { TenantId, RunId } from "@draht/core/seams";
 import { DEFAULT_TENANT } from "@draht/core/seams";
 import type { Manifest } from "@draht/core/manifest";
@@ -73,6 +75,8 @@ class StorageApprovalsCoordinator implements ApprovalsCoordinator {
 // DynamoDB Local setup
 // ---------------------------------------------------------------------------
 
+const DDB_LOCAL_DIR = "/tmp/dynamodb-local";
+const DDB_LOCAL_URL = "https://s3-us-west-2.amazonaws.com/dynamodb-local/dynamodb_local_latest.tar.gz";
 const DDB_LOCAL_PORT = 18123;
 const DDB_LOCAL_ENDPOINT = `http://localhost:${DDB_LOCAL_PORT}`;
 const TABLE_NAME = "draht-test-table";
@@ -83,21 +87,28 @@ let usingRealDdb = false;
 let storage: DynamoStorage | null = null;
 let docClient: DynamoDBDocumentClient | null = null;
 
+/** Download DynamoDB Local if it is not there yet, and start it in memory. */
+async function launchDynamoDbLocal(): Promise<ChildProcess> {
+  if (!existsSync(`${DDB_LOCAL_DIR}/DynamoDBLocal.jar`)) {
+    const res = await fetch(DDB_LOCAL_URL);
+    if (!res.ok) throw new Error(`download answered ${res.status}`);
+    mkdirSync(DDB_LOCAL_DIR, { recursive: true });
+    execFileSync("tar", ["-xzf", "-", "-C", DDB_LOCAL_DIR], { input: Buffer.from(await res.arrayBuffer()) });
+  }
+  const child = spawn(
+    "java",
+    ["-Xrs", "-Djava.library.path=./DynamoDBLocal_lib", "-jar", "DynamoDBLocal.jar", "-port", String(DDB_LOCAL_PORT), "-inMemory"],
+    { cwd: DDB_LOCAL_DIR, stdio: ["ignore", "ignore", "inherit"] },
+  );
+  await once(child, "spawn"); // rejects when java is missing
+  process.once("exit", () => child.kill());
+  return child;
+}
+
 /** Attempt to start DynamoDB Local and create the test table. */
 async function tryStartDynamoDbLocal(): Promise<boolean> {
-  let DynamoDbLocal: typeof import("dynamodb-local");
   try {
-    DynamoDbLocal = await import("dynamodb-local");
-  } catch {
-    console.warn("[storage-dynamo.test] dynamodb-local not installed — falling back to mocks");
-    return false;
-  }
-
-  // Configure to use pre-extracted JAR
-  DynamoDbLocal.configureInstaller({ installPath: "/tmp/dynamodb-local" });
-
-  try {
-    ddbProcess = await DynamoDbLocal.launch(DDB_LOCAL_PORT, null, ["-inMemory"] as const, false);
+    ddbProcess = await launchDynamoDbLocal();
   } catch (err) {
     console.warn(`[storage-dynamo.test] DynamoDB Local failed to start: ${String(err)}`);
     return false;
@@ -173,8 +184,7 @@ afterAll(async () => {
         await rawClient.send(new DeleteTableCommand({ TableName: TABLE_NAME })).catch(() => {});
       }
     } catch { /* ignore cleanup errors */ }
-    const ddbLocalMod = await import("dynamodb-local");
-    ddbLocalMod.stopChild(ddbProcess);
+    ddbProcess.kill();
     ddbProcess = null;
   }
 });

@@ -34,7 +34,6 @@
   "devDependencies": {
     "@types/node": "^20.19.0",
     "aws-sdk-client-mock": "^4.1.0",
-    "dynamodb-local": "^0.0.38",
     "esbuild": "^0.28.2",
     "tsup": "^8.5.0",
     "typescript": "~5.9.0",
