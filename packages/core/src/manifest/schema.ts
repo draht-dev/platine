@@ -6,8 +6,7 @@
  * sub-schemas. Both the SST component (Pulumi-program time) and the Runtime
  * (execution time) import from here — neither hand-rolls a type.
  *
- * Uses the zod v4 codepath (zod/v4) for z.toJSONSchema support.
- * IMPORTANT: import from "zod/v4" not "zod" to get the v4 API.
+ * Uses the zod v4 API (zod/v4) for z.toJSONSchema support.
  */
 
 import { z } from "zod/v4";
